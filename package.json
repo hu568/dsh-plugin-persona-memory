@@ -1,7 +1,7 @@
 {
-  "name": "@dsh-external/dsh-persona-memory",
-  "version": "0.14.0",
-  "description": "DSH 角色设定与长期记忆：角色库（persona.yml + SOUL.md + USER.md）、全局/项目两级记忆（FACT.md / MEMORY.md）、可检索的长期日志 JOURNAL.jsonl（不注入提示词，按需 search）；首条消息快照注入，对所有 agent 预设生效，附右侧栏管理面板与设置页「记忆」注入开关（可扩展的设置项注册表）",
+  "name": "dsh-persona-memory",
+  "version": "0.15.0",
+  "description": "DSH 角色设定与长期记忆：角色库、全局与项目记忆、自动召回、自动沉淀和角色卡导入导出，所有组件可独立开关。",
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
@@ -16,10 +16,35 @@
     "./store": {
       "default": "./lib/store.js"
     },
+    "./recall": {
+      "types": "./components/recall/lib/types/index.d.ts",
+      "default": "./components/recall/lib/index.js"
+    },
+    "./recall/locale/*.json": "./locale/recall/*.json",
+    "./recall/icon": "./icon.svg",
+    "./consolidate": {
+      "types": "./components/consolidate/lib/types/index.d.ts",
+      "default": "./components/consolidate/lib/index.js"
+    },
+    "./consolidate/locale/*.json": "./locale/consolidate/*.json",
+    "./consolidate/icon": "./icon.svg",
+    "./io": {
+      "types": "./components/io/lib/types/index.d.ts",
+      "default": "./components/io/lib/index.js"
+    },
+    "./io/locale/*.json": "./locale/io/*.json",
+    "./io/icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
+    "components/recall/lib",
+    "components/consolidate/lib",
+    "components/io/lib",
+    "locale",
+    "icon.svg",
     "cordis.patch.yml",
     "README.md"
   ],

@@ -6,13 +6,13 @@ DSH 的角色库与长期记忆插件：把角色设定、全局/项目两级记
 
 | 状态 | 信息 |
 | --- | --- |
-| 最新版本 | [0.14.0](https://github.com/hu568/dsh-plugin-persona-memory/releases) |
+| 最新版本 | [0.15.0](https://github.com/hu568/dsh-plugin-persona-memory/releases) |
 | 平台 | DSH 宿主组合（桌面端与 Web 会话）；dsh-go 等 Flutter 客户端只有宿主侧生效，右侧栏面板不渲染 |
 | 技术栈 | 纯 ESM JavaScript · 无构建步骤（`lib/*.js` 直接加载）· Cordis 插件 · DSH 宿主 API（`systemPrompt.context`、`tools`、`commands`、`slots`、`webServer`） |
 | 核心引擎 | 会话快照 + 运行时上下文注入；两级记忆（FACT.md / MEMORY.md）带行·字节·字符闸口与乐观锁；水位触发的合并 → 精简 → 淘汰压缩管线 |
 | 运行依赖 | 本地文件 `$DSH_HOME/personas` 与 `$DSH_HOME/memory`、项目根 `MEMORY.md`；无外部服务（压缩复用会话模型） |
 
-最近一版 0.14.0 把「设置 → 记忆」改成横向页签（注入开关 / 角色卡 / 各附属插件各占一页）；逐版本记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+最近一版 0.15.0 把自动召回、自动沉淀与角色卡导入导出并入同一个包，作为四个可独立开关的组件；安装一次即可拥有全部功能，不需要再装三个附属插件。逐版本记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ---
 
@@ -25,8 +25,8 @@ DSH 的角色库与长期记忆插件：把角色设定、全局/项目两级记
 - **长期日志**：只追加、不注入上下文的记录，随时按关键词检索；写入前自动脱敏，读回再打一次码。
 - **失效与重要性**：过时条目标记失效而不是删除，可一键恢复；条目带 0–100 重要性，压缩时优先淘汰不重要的。
 - **上下文注入**：角色与记忆以一条独立消息排在本轮用户消息之前，工具说明再长也压不掉角色，KV 缓存前缀保持稳定。
-- **面板与设置**：右侧栏「角色 / 记忆」三个标签管理角色、记忆、日志；设置页顶部是横向页签（注入开关 / 各附属插件各占一页），三个注入开关只管注入，不影响读写。
-- **可拆可合**：读侧自动召回、写侧自动沉淀、角色卡导入导出都是独立发布的[附属插件](#-附属插件)，不装也不影响主插件的角色与记忆。
+- **面板与设置**：右侧栏「角色 / 记忆」三个标签管理角色、记忆、日志；设置页顶部是横向页签（注入开关 / 角色卡 / 自动召回 / 自动沉淀），三个注入开关只管注入，不影响读写。
+- **可拆可合**：一个包、四个可独立开关的组件。自动召回、自动沉淀、角色卡导入导出随包分发，在插件管理器里各自开关；关掉任一组件，对应工具、路由和设置页页签一起消失，其余组件照常工作。
 - **隐私**：插件不保存任何 API Key；日志落盘前脱敏（私钥块、`sk-`、`token=`、`Bearer`、手机号、身份证、卡号）。
 
 ---
@@ -39,40 +39,29 @@ DSH 的角色库与长期记忆插件：把角色设定、全局/项目两级记
 plugin_manager action=install_bundle target="github:hu568/dsh-plugin-persona-memory"
 ```
 
-桌面端也可走「设置 → 插件」安装；命令行安装、卸载与验证方式见下方[安装 / 运行](#安装--运行)。想要自动召回、自动沉淀或角色卡导入导出，再按[附属插件](#-附属插件)一节各装一个。
+桌面端也可走「设置 → 插件」安装；命令行安装、卸载与验证方式见下方[安装 / 运行](#安装--运行)。安装后包内四行组件默认全部启用，可在插件管理器里分别关闭。
 
 > 装包会把包名追加进 profile 的 `dsh.profile.bundles`，引擎经 HMR 重载该层，**装完不用重启**；更新时若安装规格字符串不变会报 `ambiguous-install`，先 `remove` 再 `add`。Flutter 客户端没有 `sidebar.right.pane.tab` / `settings.section` 槽位，面板不渲染，但工具、注入与 HTTP 路由照常。
 
 ---
 
-## 🧩 附属插件
+## 🧩 内置组件
 
-主插件自己**不附带**这些功能：它们是各自独立发布、独立安装的插件，共用同一个角色库 / 记忆文件与「设置 → 记忆」页签。不装任何附属插件，主插件的角色与记忆照常工作。
+0.15.0 起，自动召回、自动沉淀、角色卡导入导出不再各自成包，而是作为同一包内的子路径组件随主包分发。它们在宿主组合里仍是**四条独立的插件行**（保留原有行 id），所以在插件管理器里可以分别开关；共用同一个角色库 / 记忆文件与「设置 → 记忆」页签。
 
-| 附属插件 | 最新版本 | 做什么 | 装后在「设置 → 记忆」 |
-| --- | --- | --- | --- |
-| [dsh-persona-memory-recall](https://github.com/hu568/dsh-plugin-persona-memory-recall#readme)<br>`@dsh-external/dsh-persona-memory-recall` | 0.6.0 | **读侧自动召回**：每轮拿用户消息去本地 `JOURNAL.jsonl` 里 BM25 检索（可选叠加 bge-m3 语义通道 + RRF 融合），把命中的历史片段排在本轮用户消息之前，不占系统提示词前缀 | 页签「自动召回」（含「高级」「语义」分组） |
-| [dsh-persona-memory-consolidate](https://github.com/hu568/dsh-plugin-persona-memory-consolidate#readme)<br>`@dsh-external/dsh-persona-memory-consolidate` | 0.7.1 | **写侧自动沉淀**：回合结束只做本地暂存，攒够 6 轮 / 8000 字符才花一次模型调用提炼结论，过质量闸口后经主插件 `store` 写进 JOURNAL / FACT / 项目 MEMORY；撞限只降级 JOURNAL，绝不压缩已有记忆 | 页签「自动沉淀」（含「高级」分组） |
-| [dsh-persona-memory-io](https://github.com/hu568/dsh-plugin-persona-memory-io#readme)<br>`@dsh-external/dsh-persona-memory-io` | 0.2.0 | **角色卡导入导出**：把角色导出成 persona-select 兼容的 JSON / PNG 角色卡（PNG 走 iTXt 块，封面像素零改动），也能把卡片作为**新角色**导回角色库；附 `persona_io` 工具 | 独占一个整页页签「角色卡」 |
+| 组件 | 包内路径 | 显示名（中文 / English） | 做什么 | 设置页页签 |
+| --- | --- | --- | --- | --- |
+| 角色与记忆 | `dsh-persona-memory` | 角色与记忆 / Personas and memory | 角色库、全局与项目记忆、会话快照注入、`memory` / `persona` 工具与右侧栏面板 | 「注入开关」 |
+| 自动召回 | `dsh-persona-memory/recall` | 自动召回 / Automatic recall | **读侧自动召回**：每轮拿用户消息去本地 `JOURNAL.jsonl` 里 BM25 检索（可选叠加 bge-m3 语义通道 + RRF 融合），把命中的历史片段排在本轮用户消息之前，不占系统提示词前缀 | 「自动召回」（含「高级」「语义」分组） |
+| 自动沉淀 | `dsh-persona-memory/consolidate` | 自动沉淀 / Automatic consolidation | **写侧自动沉淀**：回合结束只做本地暂存，攒够 6 轮 / 8000 字符才花一次模型调用提炼结论，过质量闸口后经主插件 `store` 写进 JOURNAL / FACT / 项目 MEMORY；撞限只降级 JOURNAL，绝不压缩已有记忆 | 「自动沉淀」（含「高级」分组） |
+| 角色卡导入导出 | `dsh-persona-memory/io` | 角色卡导入导出 / Persona cards | 把角色导出成 persona-select 兼容的 JSON / PNG 角色卡（PNG 走 iTXt 块，封面像素零改动），也能把卡片作为**新角色**导回角色库；附 `persona_io` 工具 | 整页页签「角色卡」（仅 IO 组件启用时出现） |
 
-安装与主插件同规格，先 `remove` 再 `add`（规格字符串不变时更新会报 `ambiguous-install`）：
+四点容易踩的：
 
-```powershell
-# 插件管理器（创造模式）：
-#   plugin_manager action=install_bundle target="github:hu568/dsh-plugin-persona-memory-recall"
-dsh plugin --profile <profile> add github:hu568/dsh-plugin-persona-memory-recall
-dsh plugin --profile <profile> add github:hu568/dsh-plugin-persona-memory-consolidate
-dsh plugin --profile <profile> add github:hu568/dsh-plugin-persona-memory-io
-
-# 卸载（都不动 personas/ 与 memory/，也不影响主插件）
-dsh plugin --profile <profile> remove @dsh-external/dsh-persona-memory-recall
-```
-
-三点容易踩的：
-
-- **各装一行**：每个附属插件在宿主组合里都是自己的插件行，装一个只多一行；主插件缺席时 io 与 recall 仍能读写同一个角色库 / 日志，只是没有角色注入与设置页页签。
-- **peer 版本要匹配**：附属插件用 peerDependencies 声明它要求的主插件范围（以各插件 `package.json` 为准）。pnpm 报 peer 不满足时先看范围再决定装不装，别硬压。
-- **装包不用重启，改源码才要**：理由与主插件相同（DSH 不监听 `node_modules`，ESM 有加载缓存）。
+- **独立开关**：四个组件在插件管理器中分别开关。关闭「自动召回」或「自动沉淀」后，对应工具、命令、事件监听、设置页页签一起消失；关闭「角色卡导入导出」后，`persona_io` 工具、`/persona-memory-io` 路由与「角色卡」页签一起消失。关闭任一组件都不影响主插件的角色与记忆。
+- **默认全开**：主包 `cordis.patch.yml` 默认插入四行组件并保留原有默认配置（自动沉淀的 `mode: auto`、`minTurns: 6` 等），升级后行为与之前装齐三件套一致。
+- **数据不迁移**：仍使用 `$DSH_HOME/personas`、`$DSH_HOME/memory`（含 `recall/`、`consolidate/` 侧车目录）与项目根 `MEMORY.md`；卸载 / 关闭组件不删除这些数据。
+- **从旧三件套迁移**：先 `remove` 旧的 `@dsh-external/dsh-persona-memory`、`@dsh-external/dsh-persona-memory-recall`、`@dsh-external/dsh-persona-memory-consolidate`、`@dsh-external/dsh-persona-memory-io`，再 `add` 新的 `dsh-persona-memory`（本地源码用 `file:D:/CODE/DSH插件装配站/dsh-plugin-persona-memory`）。旧包名已不再发布，不要与新包同时安装。
 
 ---
 
@@ -111,7 +100,7 @@ dsh plugin --profile <profile> remove @dsh-external/dsh-persona-memory-recall
 dsh plugin --profile <profile> add github:hu568/dsh-plugin-persona-memory
 dsh --profile <profile> --dump-config   # 验证：应出现以本包名为标题的层与 persona-memory 行
 # 卸载（不删除 personas/ 与 memory/）
-dsh plugin --profile <profile> remove @dsh-external/dsh-persona-memory
+dsh plugin --profile <profile> remove dsh-persona-memory
 ```
 
 装包会把包名追加进 profile 的 `dsh.profile.bundles`，引擎经 HMR 重载该层，所以**装完不用重启**；但更新时若安装规格字符串不变会报 `ambiguous-install`，先 `remove` 再 `add`。两条容易被误读的输出：pnpm 报 `cordis` / `@deepseek-ai/dsh-tools` / `@deepseek-ai/dsh-system-prompt` peer 缺失可以忽略（运行时不解析）；Flutter 客户端没有 `sidebar.right.pane.tab` / `settings.section` 槽位，面板不渲染，但工具、注入与 HTTP 路由照常。
@@ -140,16 +129,18 @@ dsh plugin --profile <profile> remove @dsh-external/dsh-persona-memory
 | `trustProjectFromRepo` | `true` | 库级信任门；`false` = 明确信任、不告示 |
 | `panelPath` | `/persona-memory` | 面板 HTTP 前缀（客户端一半写死，改前缀要两半同改） |
 
-### 设置页页签与附属插件扩展点
+### 设置页页签与组件扩展点
 
 「设置 → 记忆」顶部是一条横向页签，页签按下面的顺序生成（没有对应内容的不出现）：
 
 | 页签 | 来源 | 内容 |
 | --- | --- | --- |
 | 注入开关 | 本插件 | 三个注入开关 + 开关覆盖层路径 |
-| （附属插件整页） | 客户端子槽 `settings.persona-memory.tab` | 每个注册项一整页，用 `renderSlot(..., { only: id })` 只渲染自己那一份 |
+| 角色卡 | 主客户端内嵌 `PersonaCardIO` | 仅当 IO 组件启用（`GET /api/settings` 的 `components.io === true`）时出现；导出 JSON / PNG、导入新角色 |
+| （外部整页） | 客户端子槽 `settings.persona-memory.tab` | 保留给外部插件：每个注册项一整页，用 `renderSlot(..., { only: id })` 只渲染自己那一份 |
 | （声明式设置项分组） | `ctx.personaMemory.settings.register()` 的 `group` | 按「 · 」前的顶层名归并成一页（如 `自动召回` / `自动召回 · 高级` 合成一页），组内仍可折叠 |
 
+- 内置组件的设置项通过主插件提供的 `ctx.personaMemory.settings.register()` 注册，随组件加载 / 卸载自动登记 / 回收。
 - 整页插件注册：`ctx.slots.inject('settings.persona-memory.tab', () => ctx.slots.register({ name: 'settings.persona-memory.tab', id, order, label }, Component))`。
 - 旧写法 `settings.persona-memory.item`（往本插件页里挂一行）仍受支持；同一个 id 若也注册了整页，则只画整页，不再重复画那行。
 - 未选中的页保持挂载（`hidden`），切回来时草稿、折叠状态、搜索词都还在。
@@ -218,10 +209,13 @@ node test/scope.test.mjs
 ```
 dsh-plugin-persona-memory/
 ├── README.md                  # 本文件
-├── docs/CHANGELOG.md          # 历史变更（0.8.6–0.14.0）
+├── docs/CHANGELOG.md          # 历史变更（0.8.6–0.15.0）
 ├── docs/diagrams/             # 渲染好的架构图（SVG，浅色/深色）+ mermaid 源码 .mmd
 ├── LICENSE / package.json
 ├── cordis.patch.yml           # 宿主组合补丁
+├── components/                # 内置组件（recall / consolidate / io）：各自 lib/ 与 test/
+├── locale/                    # 中英文显示名与简介（根包 + 各组件）
+├── icon.svg                   # 插件图标（根包与各组件共用）
 ├── lib/                       # 宿主半源码，纯 ESM、无构建
 │   ├── index.js / config.js / paths.js / injection.js   # 入口、配置、路径、开关覆盖层
 │   ├── persona-store.js / seed.js / snapshot.js         # 角色库、首次运行、会话快照

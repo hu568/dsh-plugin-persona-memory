@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Parent $PSScriptRoot
 $harness = 'C:\Users\Administrator\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe'
-$installed = 'C:\Users\Administrator\.dsh\profiles\desktop\node_modules\@dsh-external\dsh-persona-memory'
+$installed = 'C:\Users\Administrator\.dsh\profiles\desktop\node_modules\dsh-persona-memory'
 
 if (-not (Test-Path $harness)) { throw "找不到 Harness：$harness" }
 

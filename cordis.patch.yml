@@ -10,5 +10,44 @@
 # （0.1.x 还有第四段 `memory:journal`，0.2.0 起已整段移除：长期日志不再注入。）
 - insert:
     - id: persona-memory
-      name: '@dsh-external/dsh-persona-memory'
+      name: 'dsh-persona-memory'
+      config: {}
+    - id: persona-memory-recall
+      name: 'dsh-persona-memory/recall'
+      config: {}
+    - id: persona-memory-consolidate
+      name: 'dsh-persona-memory/consolidate'
+      config:
+        enabled: true
+        mode: auto
+        dryRun: false
+        scope: both
+        minTurns: 6
+        minChars: 8000
+        perTurnCap: 1200
+        maxSampleChars: 8000
+        workspaceIsolation: true
+        workspaceRegistry: ''
+        unassignedBucket: _unassigned
+        pendingMaxRows: 200
+        pendingMaxAgeDays: 30
+        archiveRetentionDays: 90
+        idleScanMinutes: 30
+        dailyLlmBudget: 60
+        maxTurnsPerCall: 6
+        partialKeep: false
+        provider: ''
+        model: ''
+        subagent: false
+        redact: true
+        crossEnabled: true
+        crossSource: auto
+        crossIntervalHours: 24
+        crossMinEntries: 20
+        crossScanEntries: 200
+        crossPromoteHits: 2
+        crossMaxSessions: 20
+        crossLookbackDays: 7
+    - id: persona-memory-io
+      name: 'dsh-persona-memory/io'
       config: {}

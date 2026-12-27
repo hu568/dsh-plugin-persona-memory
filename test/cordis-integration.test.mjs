@@ -61,6 +61,15 @@ const registeredTools = [];
 ctx.provide('tools', {
     register(tool) { registeredTools.push(tool); return () => { }; },
 });
+/* DSH 0.4.0-rc.1 起 SystemPrompt 的静态依赖多了 sessionProjections（它自己注册一个
+ * 投影定义，assemble 时只读 stateOf）。这里给最小替身：register 记下定义并返回
+ * { stateOf }；本测试不经过会话投影，stateOf 恒为初始空状态，assemble 仍走真实路径。 */
+ctx.provide('sessionProjections', {
+    register(definition) {
+        const initial = typeof definition.init === 'function' ? definition.init() : {};
+        return { stateOf: () => initial };
+    },
+});
 
 const promptFiber = ctx.plugin(SystemPrompt, {
     personaPrefix: 'You are a coding agent.',

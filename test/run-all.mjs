@@ -16,11 +16,19 @@ import { fileURLToPath } from 'node:url';
 import { ensureDeps } from './ensure-deps.mjs';
 
 const testDir = dirname(fileURLToPath(import.meta.url));
+/** 主包 test/ 加上内嵌组件 components/{recall,consolidate,io}/test，一条命令跑全量。 */
+function collectTestDirs() {
+    const dirs = [{ label: '', dir: testDir }];
+    for (const component of ['recall', 'consolidate', 'io']) {
+        const dir = join(testDir, '..', 'components', component, 'test');
+        try { if (readdirSync(dir).some((f) => f.endsWith('.test.mjs'))) dirs.push({ label: component + '/', dir }); } catch { /* 组件目录不存在就跳过 */ }
+    }
+    return dirs;
+}
 
 ensureDeps();
-const files = readdirSync(testDir)
-    .filter((f) => f.endsWith('.test.mjs'))
-    .sort();
+const files = collectTestDirs().flatMap(({ label, dir }) =>
+    readdirSync(dir).filter((f) => f.endsWith('.test.mjs')).sort().map((f) => ({ label, dir, file: f })));
 
 if (files.length === 0) {
     console.error('没有找到 *.test.mjs');
@@ -29,10 +37,10 @@ if (files.length === 0) {
 
 const failures = [];
 const results = [];
-for (const file of files) {
-    const name = file.replace(/\.test\.mjs$/, '');
+for (const { label, dir, file } of files) {
+    const name = label + file.replace(/\.test\.mjs$/, '');
     const started = Date.now();
-    const run = spawnSync(process.execPath, [join(testDir, file)], {
+    const run = spawnSync(process.execPath, [join(dir, file)], {
         stdio: 'pipe',
         encoding: 'utf8',
         env: process.env,

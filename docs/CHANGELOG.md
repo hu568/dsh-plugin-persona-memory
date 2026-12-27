@@ -6,6 +6,32 @@
 
 ---
 
+### 变更（0.15.0）：三个附属功能并入主包，成为可独立开关的组件
+
+- **单包四组件**：自动召回（`dsh-persona-memory/recall`）、自动沉淀（`dsh-persona-memory/consolidate`）、
+  角色卡导入导出（`dsh-persona-memory/io`）的源码并入主仓库的 `components/` 目录，经
+  `package.json` 的 `exports` 子路径对外提供。不再需要单独安装三个附属包。
+- **包名去掉作用域前缀**：主包名由 `@dsh-external/dsh-persona-memory` 改为 `dsh-persona-memory`，
+  组件入口分别为 `dsh-persona-memory/recall`、`dsh-persona-memory/consolidate`、`dsh-persona-memory/io`。
+- **四条独立组件行**：`cordis.patch.yml` 保留原有行 id（`persona-memory`、`persona-memory-recall`、
+  `persona-memory-consolidate`、`persona-memory-io`），每行指向包内对应子路径；自动沉淀的默认配置
+  原样保留。可在插件管理器里分别开关，关闭某组件时其工具、命令、事件监听与设置页页签一并消失。
+- **显示名与图标**：新增 `locale/` 下中英文元数据（根包「角色与记忆 / Personas and memory」、
+  组件「自动召回 / Automatic recall」「自动沉淀 / Automatic consolidation」「角色卡导入导出 / Persona cards」）
+  与共用图标 `icon.svg`。
+- **角色卡界面内嵌主客户端**：DSH 只把客户端半挂到裸包名根行，子路径行不会自动加载独立客户端。
+  因此角色卡导入导出界面（`PersonaCardIO`）并入主包的 `lib/client.js`，由
+  `GET /api/settings` 返回的 `components.io` 控制「角色卡」页签显示；IO 组件通过主插件
+  `personaMemory.registerCardPage()` 登记 / 回收页签状态。旧的客户端子槽
+  `settings.persona-memory.tab` 仍保留给外部插件。
+- **测试**：`test/run-all.mjs` 汇总主包与三个组件的全部用例；`settings-tabs.test.mjs` 覆盖内嵌角色卡页
+  与 IO 关闭时页签消失；`components/io/test/routes.test.mjs` 覆盖页签登记与卸载回收；
+  `components/consolidate/test/wiring.test.mjs` 与各测试脚本中的旧包名 / 旧安装路径已同步。
+- **数据不迁移**：`$DSH_HOME/personas`、`$DSH_HOME/memory`（含 recall / consolidate 侧车目录）与项目根
+  `MEMORY.md` 的落点不变；卸载或关闭组件不删除数据。
+
+---
+
 ### 变更（0.14.0）：设置页改成横向页签
 
 - **设置 → 记忆**顶部加一条横向页签：本插件自己的「注入开关」排第一，附属插件的整页
@@ -129,6 +155,5 @@
   （`lib/compaction-wiring.js` 的 `finishOf()`）。0.8.6 时 `stop` / `max-tokens` /
   `tool-calls` 都算成功；**0.9.0 起 `max-tokens` 改按截断/失败处理**（见上）。
 - 单测补了宿主形状与旧形状两条路径，避免下次换宿主再静默失效。
-
 
 

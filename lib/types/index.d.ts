@@ -1,7 +1,7 @@
 import z from 'schemastery';
 import type { Context } from 'cordis';
 /** Cordis 插件名。 */
-export declare const name = "@dsh-external/dsh-persona-memory";
+export declare const name = "dsh-persona-memory";
 /** 宿主服务依赖：提示词注册表 + 工具注册表（本部署两者恒在）。 */
 export declare const inject: string[];
 /**

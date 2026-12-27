@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automatic consolidation",
+    "description": "Use a model to extract memories from turns and write them to the journal and memory files by default."
+  }
+}

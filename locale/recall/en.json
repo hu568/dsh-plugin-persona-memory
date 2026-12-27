@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automatic recall",
+    "description": "Search the journal for relevant history. Semantic search can use an external service when configured."
+  }
+}

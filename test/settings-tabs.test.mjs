@@ -2,10 +2,10 @@
  * 回归测试：设置页「记忆」的横向页签（0.14.0）。
  *
  * 三件事必须同时成立，否则页面会白屏或页签错位：
- *  1. 页签顺序 = 本插件自己的页（注入开关）→ 附属插件整页（`settings.persona-memory.tab`，
- *     角色卡导入导出就是这一页）→ 附属插件声明式设置项的分组（自动召回 / 自动沉淀）；
- *  2. 每个页签下面渲染的是**自己那一份**内容：附属插件的整页用 `renderSlot(..., { only: id })`
- *     取，分组页画的是该组的设置行，不是把全部设置项堆在一页；
+ *  1. 页签顺序 = 本插件自己的页（注入开关）→ 内嵌的角色卡页（IO 组件启用时才有）→
+ *     声明式设置项的分组（自动召回 / 自动沉淀）；旧的外部整页子槽仍排在内嵌页之后；
+ *  2. 每个页签下面渲染的是**自己那一份**内容：角色卡页直接渲染内嵌的 PersonaCardIO 组件，
+ *     分组页画的是该组的设置行，不是把全部设置项堆在一页；
  *  3. 「数据未到」与「数据到手」两次渲染调用的 hook 数量必须一致 —— 2026-10-31 那次
  *     白屏事故的成因就是两次渲染 hook 数量不同，slot 错误边界把它吞成空白。
  *
@@ -47,7 +47,7 @@ const React = {
 };
 
 const rowsBySlot = {
-    'settings.persona-memory.tab': [{ id: 'persona-card-io', order: 10, label: '角色卡' }],
+    'settings.persona-memory.tab': [],
     'settings.persona-memory.item': [],
 };
 const slots = {
@@ -115,6 +115,7 @@ const settings = {
         { id: 'recall.semanticEnabled', group: '自动召回 · 语义', title: '语义通道', kind: 'toggle', value: true, order: 200, options: [] },
         { id: 'consolidate.mode', group: '自动沉淀', title: '运行档位', kind: 'select', value: 'auto', order: 20, options: [{ value: 'auto', label: '正式写入' }] },
     ],
+    components: { io: true },
 };
 
 const slotCalls = [];
@@ -164,12 +165,17 @@ assert.deepEqual(
     '只有当前页可见，其余隐藏但保持挂载',
 );
 
-/* 附属插件的整页走 only 过滤，不能把别人那一份也画进来。 */
+/* 内嵌的角色卡页不再经客户端子槽渲染：IO 已并入主包，由 components.io 控制显示。 */
 assert.deepEqual(
     slotCalls,
-    [{ key: 'settings.persona-memory.tab', only: 'persona-card-io' }],
-    '附属插件整页应按 id 单独渲染，实际：' + JSON.stringify(slotCalls),
+    [],
+    '内嵌角色卡页不应再调用外部整页子槽，实际：' + JSON.stringify(slotCalls),
 );
+const cardNodes = collect(page, (node) => typeof node.type === 'function' && node.type.name === 'PersonaCardIO');
+assert.equal(cardNodes.length, 1, '角色卡页应直接渲染一个内嵌的 PersonaCardIO 组件');
+const cardHost = pages.find((node) => collect(node, (child) => typeof child.type === 'function' && child.type.name === 'PersonaCardIO').length > 0);
+assert.ok(cardHost, 'PersonaCardIO 应挂在一个页面容器里');
+assert.equal(cardHost.props.hidden, true, '默认选中注入开关页时，角色卡页应隐藏但保持挂载');
 
 /* 「自动召回 · 高级 / 语义」归并进「自动召回」一页，而不是各占一个页签。 */
 assert.equal(tabButtons.filter((node) => textOf(node) === '自动召回').length, 1, '自动召回应只有一个页签');
@@ -196,12 +202,27 @@ assert.equal(
 
 /* ── 7. 既没有附属插件页、也没有声明式设置项时只剩一个页签，不画页签条 ── */
 rowsBySlot['settings.persona-memory.tab'] = [];
-globalThis.__PREVIEW_SETTINGS = { ...settings, items: [] };
+globalThis.__PREVIEW_SETTINGS = { ...settings, items: [], components: { io: false } };
 const soloPage = globalThis.__SettingsPage({ renderSlot });
 assert.equal(
     collect(soloPage, (node) => node.props.className === 'dpm-set-tabs').length,
     0,
     '只有一个页签时不该画页签条',
+);
+
+/* ── 8. IO 组件关闭：角色卡页签与内嵌组件一起消失，其余页签照常 ── */
+globalThis.__PREVIEW_SETTINGS = { ...settings, components: { io: false } };
+const noIoPage = globalThis.__SettingsPage({ renderSlot });
+const noIoTabs = collect(noIoPage, (node) => node.props.className === 'dpm-set-tab').map(textOf);
+assert.deepEqual(noIoTabs, ['注入开关', '自动召回', '自动沉淀'], 'IO 关闭后不应再出现角色卡页签');
+assert.equal(
+    collect(noIoPage, (node) => node.props.className === 'dpm-set-page').length,
+    3,
+    'IO 关闭后只应有注入开关 + 两个声明式分组页',
+);
+assert.ok(
+    !collect(noIoPage, (node) => typeof node.type === 'function' && node.type.name === 'PersonaCardIO').length,
+    'IO 关闭后不应挂载 PersonaCardIO 组件',
 );
 globalThis.__PREVIEW_SETTINGS = settings;
 

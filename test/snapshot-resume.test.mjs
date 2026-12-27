@@ -64,6 +64,13 @@ const personaMemory = await import(process.env.PERSONA_MEMORY_ENTRY ?? REPO_ENTR
 
 const ctx = new Context();
 ctx.provide('tools', { register() { return () => { }; } });
+/* DSH 0.4.0-rc.1 起 SystemPrompt 依赖 sessionProjections；给最小替身，assemble 仍走真实路径。 */
+ctx.provide('sessionProjections', {
+    register(definition) {
+        const initial = typeof definition.init === 'function' ? definition.init() : {};
+        return { stateOf: () => initial };
+    },
+});
 const pf = ctx.plugin(SystemPrompt, { personaPrefix: 'agent', personaSuffix: 'wd {{cwd}}.' });
 await pf.await();
 const systemPrompt = ctx.get('systemPrompt');
